@@ -2443,7 +2443,7 @@
 			],
 			"dominant": "battery",
 			"capacity": 240,
-			"status": "commissioning",
+			"status": "operating",
 			"region": "NSW",
 			"name": "Eraring 2"
 		}
@@ -3478,9 +3478,9 @@
 			"name": "Hornsdale Power Reserve"
 		}
 	},
-	"HORSHAMSF": {
+	"HREP": {
 		"v": 1,
-		"photo": null,
+		"photo": "https://cdn.sanity.io/images/bjedimft/production/bbd4c86119bca2e6269c4836a6150b8db3baac5a-1080x608.jpg",
 		"data": {
 			"fuelTechs": [
 				"solar_utility",
