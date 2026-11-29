@@ -1140,20 +1140,6 @@
 			"name": "Berrybank"
 		}
 	},
-	"BULABUL": {
-		"v": 1,
-		"photo": null,
-		"data": {
-			"fuelTechs": [
-				"battery"
-			],
-			"dominant": "battery",
-			"capacity": 302,
-			"status": "committed",
-			"region": "NSW",
-			"name": "Bulabul"
-		}
-	},
 	"BULGANA": {
 		"v": 1,
 		"photo": "https://cdn.sanity.io/images/bjedimft/production/f025dfa7b92350f23c299ce71913fc47cb88433d-1920x750.jpg",
@@ -4623,21 +4609,6 @@
 			"name": "Maryrorough"
 		}
 	},
-	"MARYVALE": {
-		"v": 1,
-		"photo": null,
-		"data": {
-			"fuelTechs": [
-				"solar_utility",
-				"battery"
-			],
-			"dominant": "battery",
-			"capacity": 344,
-			"status": "committed",
-			"region": "NSW",
-			"name": "Maryvale"
-		}
-	},
 	"MBAHNTH": {
 		"v": 1,
 		"photo": "https://cdn.sanity.io/images/bjedimft/production/463ef4653ce78f2c8d5610df0122f26e7e8c2710-1000x850.jpg",
@@ -5327,6 +5298,21 @@
 			"status": "operating",
 			"region": "VIC",
 			"name": "Murra Warra"
+		}
+	},
+	"MVSES": {
+		"v": 1,
+		"photo": null,
+		"data": {
+			"fuelTechs": [
+				"solar_utility",
+				"battery"
+			],
+			"dominant": "battery",
+			"capacity": 344,
+			"status": "committed",
+			"region": "NSW",
+			"name": "Maryvale"
 		}
 	},
 	"MWF_MUMBIDA": {
@@ -8122,6 +8108,20 @@
 			"status": "operating",
 			"region": "NSW",
 			"name": "Woodlawn"
+		}
+	},
+	"WEBESS": {
+		"v": 1,
+		"photo": null,
+		"data": {
+			"fuelTechs": [
+				"battery"
+			],
+			"dominant": "battery",
+			"capacity": 302,
+			"status": "commissioning",
+			"region": "NSW",
+			"name": "Bulabul"
 		}
 	},
 	"WELLSF1": {
