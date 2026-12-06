@@ -791,10 +791,11 @@
 		"photo": "https://cdn.sanity.io/images/bjedimft/production/9864fc086de9abf91198aeecc05a611413ebc72f-1200x800.jpg",
 		"data": {
 			"fuelTechs": [
-				"solar_utility"
+				"solar_utility",
+				"battery"
 			],
 			"dominant": "solar_utility",
-			"capacity": 148,
+			"capacity": 208,
 			"status": "operating",
 			"region": "QLD",
 			"name": "Blue Grass"
