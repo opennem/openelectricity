@@ -678,6 +678,10 @@ percentage denominator stated; the Regions table downloads as shown. PNG uses th
   are URL-owned so direct and copied links reproduce them. When enabled, each
   is available in the table’s interval inspection: demand follows the
   selected generation unit, and curtailment/renewables show amounts and shares.
+  Over a window the Renewables share is Σ renewables ÷ Σ gross demand from the
+  market pair, paired by period, never a mean of `renewable_proportion` values,
+  so it matches across hourly and daily views. An inspected interval reads the
+  share line's own value.
   A divider separates curtailment from the Demand and Renewables rows.
   Hovering any timeline chart (or inspecting it with the keyboard) shows that
   displayed interval across every table section, and the filter bar's range

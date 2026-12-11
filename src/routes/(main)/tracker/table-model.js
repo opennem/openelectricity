@@ -430,15 +430,43 @@ export function computeCurtailmentRows({ rows, series, basis, denominatorMWh, bu
 }
 
 /**
+ * A window's renewable share of gross demand: Σ official renewable energy ÷
+ * Σ gross demand energy over the periods reporting both — the official
+ * `renewable_proportion` definition, applied to the window as a whole. A mean
+ * of per-period shares would weight a quiet night like a peak and change with
+ * the grain the rows arrive at. Null without a positive gross demand.
+ * @param {Array<Record<string, any>>} marketRows
+ * @param {'power' | 'energy'} basis
+ * @param {BucketHours} bucketHours
+ * @returns {number | null}
+ */
+function windowRenewableSharePct(marketRows, basis, bucketHours) {
+	let renewablesMWh = 0;
+	let demandMWh = 0;
+	for (const row of marketRows) {
+		const renewables = row[RENEWABLES_SERIES_ID];
+		const demand = row[DEMAND_GROSS_SERIES_ID];
+		if (!isFiniteNumber(renewables) || !isFiniteNumber(demand)) continue;
+		// Weight power by each bucket's hours: calendar buckets differ in length.
+		const hours = basis === 'energy' || !bucketHours ? 1 : bucketHours(row.time);
+		renewablesMWh += renewables * hours;
+		demandMWh += demand * hours;
+	}
+	return demandMWh > ENERGY_EPSILON_MWH ? (renewablesMWh / demandMWh) * 100 : null;
+}
+
+/**
  * Summary values for the table's overlay rows: operational demand (the OE
  * `demand` metric, not a derived net), official renewable generation (the
- * market pair's `generation_renewable`) and the official renewable share
- * (`renewable_proportion`) averaged over the window.
+ * market pair's `generation_renewable`) and the renewable share of gross
+ * demand. Over a window the share is a ratio of window sums from the market
+ * pair; an inspected bucket passes `shareRows`, the share line's own value at
+ * that bucket, so the readout matches the line under the pointer.
  *
  * @param {{
  *   demandRows: Array<Record<string, any>>,
  *   marketRows: Array<Record<string, any>>,
- *   shareRows: Array<Record<string, any>>,
+ *   shareRows?: Array<Record<string, any>>,
  *   bucketHours: BucketHours,
  *   basis: 'power' | 'energy'
  * }} input
@@ -450,6 +478,8 @@ export function computeOverlaySummary({ demandRows, marketRows, shareRows, basis
 		demandAvMW: averagePower(demandRows, 'demand', basis, bucketHours),
 		renewablesEnergyMWh: windowEnergy(marketRows, RENEWABLES_SERIES_ID, basis, bucketHours),
 		renewablesAvMW: averagePower(marketRows, RENEWABLES_SERIES_ID, basis, bucketHours),
-		renewablesSharePct: meanSeries(shareRows, 'renewable_share')
+		renewablesSharePct: shareRows
+			? meanSeries(shareRows, 'renewable_share')
+			: windowRenewableSharePct(marketRows, basis, bucketHours)
 	};
 }
