@@ -225,6 +225,20 @@
 			"name": "Anglesea"
 		}
 	},
+	"ARROWSMITH_EAST": {
+		"v": 1,
+		"photo": null,
+		"data": {
+			"fuelTechs": [
+				"gas_ocgt"
+			],
+			"dominant": "gas_ocgt",
+			"capacity": 85,
+			"status": "committed",
+			"region": "WEM",
+			"name": "South Erregulla"
+		}
+	},
 	"ARWF": {
 		"v": 1,
 		"photo": "https://cdn.sanity.io/images/bjedimft/production/8d5146a089f6a982e6984f93238df1606f5d8255-2048x1363.jpg",
@@ -4130,6 +4144,20 @@
 			"name": "Limestone Coast North"
 		}
 	},
+	"LCWF": {
+		"v": 1,
+		"photo": null,
+		"data": {
+			"fuelTechs": [
+				"wind"
+			],
+			"dominant": "wind",
+			"capacity": 275,
+			"status": "operating",
+			"region": "QLD",
+			"name": "Lotus Creek"
+		}
+	},
 	"LDBESS": {
 		"v": 1,
 		"photo": "https://cdn.sanity.io/images/bjedimft/production/3c2b771c6a495b5c6c1e35fcb6640bfe29400906-1200x676.webp",
@@ -4369,20 +4397,6 @@
 			"status": "operating",
 			"region": "SA",
 			"name": "Lonsdale"
-		}
-	},
-	"LOTUSCRKWF": {
-		"v": 1,
-		"photo": null,
-		"data": {
-			"fuelTechs": [
-				"wind"
-			],
-			"dominant": "wind",
-			"capacity": 285.2,
-			"status": "committed",
-			"region": "QLD",
-			"name": "Lotus Creek"
 		}
 	},
 	"LOYYANGA": {
@@ -4720,7 +4734,7 @@
 			],
 			"dominant": "battery",
 			"capacity": 100,
-			"status": "commissioning",
+			"status": "operating",
 			"region": "WEM",
 			"name": "Merredin"
 		}
@@ -5186,6 +5200,34 @@
 			"status": "operating",
 			"region": "QLD",
 			"name": "Munna Creek"
+		}
+	},
+	"MUGGALB1": {
+		"v": 1,
+		"photo": null,
+		"data": {
+			"fuelTechs": [
+				"battery"
+			],
+			"dominant": "battery",
+			"capacity": 5,
+			"status": "commissioning",
+			"region": "NSW",
+			"name": "Mugga Lane 1"
+		}
+	},
+	"MUGGALB2": {
+		"v": 1,
+		"photo": null,
+		"data": {
+			"fuelTechs": [
+				"battery"
+			],
+			"dominant": "battery",
+			"capacity": 5,
+			"status": "commissioning",
+			"region": "NSW",
+			"name": "Mugga Lane 2"
 		}
 	},
 	"MUJA": {
@@ -6493,20 +6535,6 @@
 			"status": "operating",
 			"region": "NSW",
 			"name": "Sebastopol"
-		}
-	},
-	"SEPPP": {
-		"v": 1,
-		"photo": null,
-		"data": {
-			"fuelTechs": [
-				"gas_ocgt"
-			],
-			"dominant": "gas_ocgt",
-			"capacity": 85,
-			"status": "committed",
-			"region": "WEM",
-			"name": "South Erregulla"
 		}
 	},
 	"SHEP1": {
