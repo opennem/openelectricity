@@ -240,7 +240,10 @@ measures.
 The price lines are facility-wide by design — the units-panel visibility
 toggles (`hiddenUnitCodes`) hide series from the market-value stack only.
 The emissions-intensity line keeps its `energy > 0` guard: loads have no
-generation intensity, so a load-side intensity would be meaningless.
+generation intensity, so a load-side intensity would be meaningless. The
+network intensity line also nulls buckets whose energy is below
+`MIN_ENERGY_SHARE` (0.5%) of total generation in the same bucket; a facility
+has no such total, so the facility line keeps the plain rule.
 
 Business-logic tests: `price-lines.test.js`.
 
