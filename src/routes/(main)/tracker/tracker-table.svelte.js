@@ -192,8 +192,8 @@ export function createTrackerTable(opts) {
 	let overlaySummary = $derived(
 		computeOverlaySummary({
 			demandRows: nativeRows(demandData, viewWindow.start, viewWindow.end),
+			// The window share is Σ renewables ÷ Σ gross demand from these rows.
 			marketRows: nativeRows(marketData, viewWindow.start, viewWindow.end),
-			shareRows: nativeRows(shareData, viewWindow.start, viewWindow.end),
 			basis: range.activeMetric,
 			bucketHours: nativeBucketHours
 		})

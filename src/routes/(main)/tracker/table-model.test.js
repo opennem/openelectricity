@@ -368,7 +368,7 @@ describe('computeCurtailmentRows', () => {
 });
 
 describe('computeOverlaySummary', () => {
-	it('averages demand, official renewables and the official share', () => {
+	it('averages demand and official renewables, reading an inspected share from the line', () => {
 		const summary = computeOverlaySummary({
 			demandRows: makeRows(MIN_5, { demand: Array(24).fill(180) }),
 			marketRows: makeRows(MIN_5, { renewables: Array(24).fill(90) }),
@@ -381,6 +381,69 @@ describe('computeOverlaySummary', () => {
 		expect(summary.renewablesEnergyMWh).toBeCloseTo(180);
 		expect(summary.renewablesAvMW).toBeCloseTo(90);
 		expect(summary.renewablesSharePct).toBeCloseTo(38.8);
+	});
+
+	it('reads a window share as Σ renewables ÷ Σ gross demand, not a mean of shares', () => {
+		// A bright half (80 of 100 MW renewable) and a dark half (10 of 300 MW):
+		// 90 MWh of 400 MWh is 22.5%, where averaging the shares gives 41.7%.
+		const summary = computeOverlaySummary({
+			demandRows: [],
+			marketRows: makeRows(MIN_30, {
+				renewables: [80, 80, 10, 10],
+				demand_gross: [100, 100, 300, 300]
+			}),
+			basis: 'power',
+			bucketHours: HALF_HOUR
+		});
+		expect(summary.renewablesSharePct).toBeCloseTo(22.5);
+	});
+
+	it('gives the same window share at hourly and daily grains', () => {
+		const hourly = makeRows(60 * 60 * 1000, {
+			renewables: [...Array(24).fill(50), ...Array(24).fill(10)],
+			demand_gross: [...Array(24).fill(100), ...Array(24).fill(200)]
+		});
+		const daily = makeRows(DAY, {
+			renewables: [50 * 24, 10 * 24],
+			demand_gross: [100 * 24, 200 * 24]
+		});
+		const fromHourly = computeOverlaySummary({
+			demandRows: [],
+			marketRows: hourly,
+			basis: 'power',
+			bucketHours: () => 1
+		});
+		const fromDaily = computeOverlaySummary({
+			demandRows: [],
+			marketRows: daily,
+			basis: 'energy',
+			bucketHours: DAILY
+		});
+		expect(fromHourly.renewablesSharePct).toBeCloseTo(20);
+		expect(fromDaily.renewablesSharePct).toBeCloseTo(20);
+	});
+
+	it('pairs periods, leaving out one missing either side', () => {
+		const summary = computeOverlaySummary({
+			demandRows: [],
+			marketRows: makeRows(MIN_30, {
+				renewables: [50, null, 50],
+				demand_gross: [100, 100, null]
+			}),
+			basis: 'power',
+			bucketHours: HALF_HOUR
+		});
+		expect(summary.renewablesSharePct).toBeCloseTo(50);
+	});
+
+	it('has no window share without gross demand', () => {
+		const summary = computeOverlaySummary({
+			demandRows: [],
+			marketRows: makeRows(MIN_30, { renewables: [50, 50], demand_gross: [0, 0] }),
+			basis: 'power',
+			bucketHours: HALF_HOUR
+		});
+		expect(summary.renewablesSharePct).toBeNull();
 	});
 
 	it('returns nulls for empty windows', () => {
