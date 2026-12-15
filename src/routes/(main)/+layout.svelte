@@ -77,10 +77,16 @@
 
 		return new Promise((resolve) => {
 			// @ts-ignore
-			document.startViewTransition(async () => {
+			const transition = document.startViewTransition(async () => {
 				resolve();
 				await navigation.complete;
 			});
+			// A newer navigation superseding this one rejects `complete`, which
+			// skips the transition and rejects each of its promises. The newer
+			// navigation takes over, so there is nothing to report.
+			for (const done of [transition.updateCallbackDone, transition.ready, transition.finished]) {
+				done.catch(() => {});
+			}
 		});
 	});
 
