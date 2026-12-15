@@ -13,6 +13,11 @@ allowBuilds:
 # pnpm install/update picks them up. Lockfile pins are honoured regardless.
 # pnpm 11 reads this here; the old .npmrc `minimum-release-age` is ignored.
 minimumReleaseAge: 10080
+# One-off exception, exact version only: 3.5.3 (published 2026-12-14) is the
+# first release with the fix for Sentry OPENELECTRICITY-SVELTEKIT-5J
+# (sveltejs/kit#17501). Remove once it clears the 7-day window (2026-12-21).
+minimumReleaseAgeExclude:
+  - '@sveltejs/kit@3.5.3'
 
 # Force-bump vulnerable transitive copies past their patched versions to clear
 # Dependabot alerts. Each key is scoped to the affected range only, so unrelated
