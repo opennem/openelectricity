@@ -4153,7 +4153,7 @@
 			],
 			"dominant": "wind",
 			"capacity": 275,
-			"status": "operating",
+			"status": "commissioning",
 			"region": "QLD",
 			"name": "Lotus Creek"
 		}
@@ -7830,7 +7830,7 @@
 			"name": "Uranquinty"
 		}
 	},
-	"UUNGULAWF": {
+	"UWF": {
 		"v": 1,
 		"photo": null,
 		"data": {
@@ -7838,7 +7838,7 @@
 				"wind"
 			],
 			"dominant": "wind",
-			"capacity": 414,
+			"capacity": 400,
 			"status": "committed",
 			"region": "NSW",
 			"name": "Uungula"
