@@ -107,6 +107,17 @@ function createLocalStorageMock() {
 	});
 }
 
+/**
+ * Run a fetch's retry delays to completion under fake timers.
+ * @template T
+ * @param {Promise<T>} promise
+ * @returns {Promise<T>}
+ */
+async function settle(promise) {
+	await vi.runAllTimersAsync();
+	return promise;
+}
+
 // ============================================
 // Tests
 // ============================================
@@ -493,11 +504,70 @@ describe('fetchOsmPolygon', () => {
 			expect(result).toBeNull();
 		});
 
-		it('returns null for response with missing elements property', async () => {
-			stubFetchSuccess({});
+		it('returns null for response with missing elements property, without caching it', async () => {
+			vi.useFakeTimers();
+			const mock = stubFetchSuccess({});
 
-			const result = await fetchOsmPolygon(8001);
-			expect(result).toBeNull();
+			expect(await settle(fetchOsmPolygon(8001))).toBeNull();
+			const calls = mock.mock.calls.length;
+			expect(await settle(fetchOsmPolygon(8001))).toBeNull();
+			expect(mock.mock.calls.length).toBeGreaterThan(calls);
+		});
+
+		it('tries the next instance when one answers 200 with an HTML error page', async () => {
+			vi.useFakeTimers();
+			const mock = vi
+				.fn()
+				.mockResolvedValueOnce({
+					ok: true,
+					status: 200,
+					json: () => Promise.reject(new SyntaxError('Unexpected token <'))
+				})
+				.mockResolvedValueOnce({
+					ok: true,
+					status: 200,
+					json: () => Promise.resolve(buildWayResponse(8003, SQUARE_GEOM))
+				});
+			vi.stubGlobal('fetch', mock);
+
+			const feature = await settle(fetchOsmPolygon(8003));
+
+			expect(feature?.properties?.osm_id).toBe(8003);
+			expect(mock).toHaveBeenCalledTimes(2);
+			expect(mock.mock.calls[1][0]).not.toBe(mock.mock.calls[0][0]);
+		});
+
+		it('retries a 502 from a busy instance', async () => {
+			vi.useFakeTimers();
+			const mock = vi
+				.fn()
+				.mockResolvedValueOnce({ ok: false, status: 502 })
+				.mockResolvedValueOnce({
+					ok: true,
+					status: 200,
+					json: () => Promise.resolve(buildWayResponse(8004, SQUARE_GEOM))
+				});
+			vi.stubGlobal('fetch', mock);
+
+			const feature = await settle(fetchOsmPolygon(8004));
+
+			expect(feature?.properties?.osm_id).toBe(8004);
+			expect(mock).toHaveBeenCalledTimes(2);
+		});
+
+		it('does not cache an error answer (e.g. a client ban) as "no footprint"', async () => {
+			vi.useFakeTimers();
+			const mock = stubFetchSuccess({ error: 'Your queries are permanently banned' });
+
+			expect(await settle(fetchOsmPolygon(8005))).toBeNull();
+			expect(localStorage.getItem('osm-polygon:8005')).toBeNull();
+			expect(mock.mock.calls.length).toBeGreaterThan(1);
+		});
+
+		it('resolves null rather than rejecting when the answer is malformed', async () => {
+			stubFetchSuccess({ elements: [{ type: 'way', id: 8006, geometry: 'not-a-list' }] });
+
+			await expect(fetchOsmPolygon(8006)).resolves.toBeNull();
 		});
 
 		it('returns null for unknown element type', async () => {
@@ -514,11 +584,29 @@ describe('fetchOsmPolygon', () => {
 			expect(result).toBeNull();
 		}, 10000);
 
-		it('returns null on non-ok HTTP response', async () => {
-			stubFetchHttpError(500);
+		it('returns null on non-ok HTTP responses after trying each instance', async () => {
+			vi.useFakeTimers();
+			const mock = stubFetchHttpError(500);
 
-			const result = await fetchOsmPolygon(9001);
-			expect(result).toBeNull();
+			expect(await settle(fetchOsmPolygon(9001))).toBeNull();
+			expect(mock.mock.calls.length).toBeGreaterThan(1);
+		});
+
+		it('tries the next instance when one refuses this client (406)', async () => {
+			vi.useFakeTimers();
+			const mock = vi
+				.fn()
+				.mockResolvedValueOnce({ ok: false, status: 406 })
+				.mockResolvedValueOnce({
+					ok: true,
+					status: 200,
+					json: () => Promise.resolve(buildWayResponse(9002, SQUARE_GEOM))
+				});
+			vi.stubGlobal('fetch', mock);
+
+			const feature = await settle(fetchOsmPolygon(9002));
+
+			expect(feature?.properties?.osm_id).toBe(9002);
 		});
 	});
 
@@ -642,23 +730,25 @@ describe('fetchOsmPolygon', () => {
 			expect(mock).toHaveBeenCalledTimes(4); // 3 failed retries + 1 success
 		}, 10000);
 
-		it('does not cache HTTP errors (retry succeeds)', async () => {
+		it('does not cache HTTP errors (a later call succeeds)', async () => {
+			vi.useFakeTimers();
 			const mock = vi.fn();
 			vi.stubGlobal('fetch', mock);
 
-			// First call: HTTP 500
-			mock.mockResolvedValueOnce({ ok: false, status: 500 });
-			const first = await fetchOsmPolygon(10005);
+			// First call: every attempt fails
+			mock.mockResolvedValue({ ok: false, status: 500 });
+			const first = await settle(fetchOsmPolygon(10005));
 			expect(first).toBeNull();
+			const failedAttempts = mock.mock.calls.length;
 
 			// Second call: success
-			mock.mockResolvedValueOnce({
+			mock.mockResolvedValue({
 				ok: true,
 				json: () => Promise.resolve(buildWayResponse(10005, SQUARE_GEOM))
 			});
-			const second = await fetchOsmPolygon(10005);
+			const second = await settle(fetchOsmPolygon(10005));
 			expect(second).not.toBeNull();
-			expect(mock).toHaveBeenCalledTimes(2);
+			expect(mock).toHaveBeenCalledTimes(failedAttempts + 1);
 		});
 	});
 });

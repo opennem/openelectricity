@@ -1,6 +1,6 @@
 const OVERPASS_ENDPOINTS = [
 	'https://overpass-api.de/api/interpreter',
-	'https://overpass.kumi.systems/api/interpreter'
+	'https://overpass.private.coffee/api/interpreter'
 ];
 const CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // 30 days
 const STORAGE_PREFIX = 'osm-polygon:';
@@ -99,7 +99,8 @@ export function featureBounds(feature) {
 
 /**
  * Fetch polygon geometry for an OSM way/relation ID from the Overpass API.
- * Results are cached in localStorage for 30 days.
+ * Results are cached in localStorage for 30 days. Never rejects: a footprint
+ * that can't be fetched resolves to `null`, and only a real answer is cached.
  *
  * @param {string | number} osmId
  * @returns {Promise<OsmPolygonFeature | null>}
@@ -115,7 +116,7 @@ export function fetchOsmPolygon(osmId) {
 	const existing = inflight.get(key);
 	if (existing) return existing;
 
-	const promise = _fetchOsmPolygon(key, osmId);
+	const promise = _fetchOsmPolygon(key, osmId).catch(() => null);
 	inflight.set(key, promise);
 	promise.finally(() => inflight.delete(key));
 	return promise;
@@ -152,13 +153,16 @@ async function _fetchOsmPolygon(key, osmId) {
 			continue;
 		}
 
-		if (res.status === 429 || res.status === 503 || res.status === 504) {
-			continue;
-		}
-		if (!res.ok) return null;
+		// A footprint that doesn't exist comes back as 200 with no elements, so
+		// any other answer means this instance can't serve us right now: busy
+		// (429/5xx), refusing this client (a ban, 406), or broken (200 with an
+		// HTML error page, or JSON with only an `error`). Try the next one, and
+		// never cache it as "no footprint".
+		if (!res.ok) continue;
+		const found = await readElements(res);
+		if (!found) continue;
 
-		const data = await res.json();
-		elements = data.elements;
+		elements = found;
 		gotResponse = true;
 		break;
 	}
@@ -182,6 +186,20 @@ async function _fetchOsmPolygon(key, osmId) {
 
 	setCache(key, { feature, timestamp: Date.now() });
 	return feature;
+}
+
+/**
+ * The `elements` of an Overpass JSON answer, or `null` when the body isn't one.
+ * @param {Response} res
+ * @returns {Promise<any[] | null>}
+ */
+async function readElements(res) {
+	try {
+		const data = await res.json();
+		return Array.isArray(data?.elements) ? data.elements : null;
+	} catch {
+		return null;
+	}
 }
 
 /**
