@@ -21,6 +21,7 @@ import { intensityKgPerMWh } from '#lib/components/charts/facility/intensity-lin
 export const INTENSITY_SERIES_ID = 'intensity';
 const EMISSIONS_ID = 'emissions';
 const ENERGY_ID = 'energy_mwh';
+const TOTAL_ENERGY_ID = 'total_energy_mwh';
 const COMPONENT_META = {
 	seriesNames: [EMISSIONS_ID, ENERGY_ID],
 	seriesLabels: { [EMISSIONS_ID]: 'Emissions (t)', [ENERGY_ID]: 'Energy (MWh)' },
@@ -145,19 +146,34 @@ export function selectIntensityComponents(source, excludedGroups) {
 	};
 	const emissionsKeys = keysFor(EMISSIONS_ID);
 	const energyKeys = keysFor(ENERGY_ID);
-	const sum = (/** @type {Record<string, any>} */ row, /** @type {string[]} */ keys) => {
+	// Every group's energy, before the visibility filter: the reference for
+	// `MIN_ENERGY_SHARE`. Only generation counts, so loads do not shrink it.
+	const allEnergyKeys = source.seriesNames.filter(
+		(key) => key === ENERGY_ID || key.startsWith(`${ENERGY_ID}:`)
+	);
+	const sum = (
+		/** @type {Record<string, any>} */ row,
+		/** @type {string[]} */ keys,
+		positiveOnly = false
+	) => {
 		const values = keys
 			.map((key) => row[key])
-			.filter((value) => typeof value === 'number' && Number.isFinite(value));
+			.filter((value) => typeof value === 'number' && Number.isFinite(value))
+			.filter((value) => !positiveOnly || value > 0);
 		return values.length ? values.reduce((total, value) => total + value, 0) : null;
 	};
 	return {
 		...COMPONENT_META,
+		// The total is summed through display aggregation like the components.
+		seriesNames: [...COMPONENT_META.seriesNames, TOTAL_ENERGY_ID],
+		seriesLabels: { ...COMPONENT_META.seriesLabels, [TOTAL_ENERGY_ID]: 'Total generation (MWh)' },
+		seriesColours: { ...COMPONENT_META.seriesColours, [TOTAL_ENERGY_ID]: '#888888' },
 		data: source.data.map((row) => ({
 			date: row.date,
 			time: row.time,
 			emissions: sum(row, emissionsKeys),
-			energy_mwh: sum(row, energyKeys)
+			energy_mwh: sum(row, energyKeys),
+			total_energy_mwh: sum(row, allEnergyKeys, true) ?? 0
 		}))
 	};
 }
@@ -165,19 +181,23 @@ export function selectIntensityComponents(source, excludedGroups) {
 /**
  * Derive the intensity line from DISPLAY-aggregated component rows — a ratio
  * of sums per display bucket (tonnes → kg ×1000, ÷ MWh), nulled where there is
- * no generated energy to attribute the emissions to.
+ * no generated energy to attribute the emissions to, or less than
+ * `MIN_ENERGY_SHARE` of the bucket's total generation across all technologies
+ * (`total_energy_mwh`, set by `selectIntensityComponents`). Rows without that
+ * total keep the plain `energy > 0` rule.
  *
- * @param {Array<{ date: any, time: number, emissions?: number | null, energy_mwh?: number | null }>} rows
+ * @param {Array<{ date: any, time: number, emissions?: number | null, energy_mwh?: number | null, total_energy_mwh?: number | null }>} rows
  * @returns {Array<{ date: any, time: number, intensity: number | null }>}
  */
 export function deriveIntensityDisplayRows(rows) {
 	return rows.map((row) => {
 		const emissionsTotal = typeof row.emissions === 'number' ? row.emissions : null;
 		const energyMWh = typeof row.energy_mwh === 'number' ? row.energy_mwh : 0;
+		const totalEnergyMWh = typeof row.total_energy_mwh === 'number' ? row.total_energy_mwh : null;
 		return {
 			date: row.date,
 			time: row.time,
-			intensity: intensityKgPerMWh(emissionsTotal, energyMWh)
+			intensity: intensityKgPerMWh(emissionsTotal, energyMWh, totalEnergyMWh)
 		};
 	});
 }
